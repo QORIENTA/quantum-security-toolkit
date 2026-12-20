@@ -12,6 +12,9 @@
   let state = api.example(), selected = 0;
   const embedded = window.self !== window.top;
   document.body.classList.toggle("embedded", embedded);
+  if (embedded && window.location.protocol !== "file:") {
+    for (const link of document.querySelectorAll("[data-readiness]")) link.href = "https://qorienta.com/assessment";
+  }
 
   // Text nodes only. The model accepts numbers and a fixed vocabulary.
   function element(tag, text = "", className = "") {

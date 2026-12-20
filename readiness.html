@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>QORIENTA | Enterprise PQC readiness assessment</title>
+  <link rel="stylesheet" href="./readiness.css">
+  <script defer src="./readiness.js"></script>
+</head>
+<body>
+  <header class="banner screen">
+    <div class="wrap">
+      <p class="eyebrow">QORIENTA &nbsp; / &nbsp; Quantum Security Toolkit</p>
+      <h1>Enterprise PQC readiness</h1>
+      <p>Turn 12 evidence checks into a post-quantum migration plan for one service.</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <noscript>Enable JavaScript and reopen this local worksheet to build your plan.</noscript>
+    <div class="toolbar screen">
+      <div><strong>Local assessment</strong><p>Use fictional examples only. No scans, uploads or saved answers.</p></div>
+      <div class="actions">
+        <button id="example" class="light" type="button">Load example</button>
+        <button id="reset" type="button">Reset</button>
+      </div>
+    </div>
+    <div class="confirm screen" role="group" aria-labelledby="question" id="confirm" hidden>
+      <strong id="question"></strong>
+      <div class="actions">
+        <button id="cancel" type="button" class="light">Keep answers</button>
+        <button id="replace" type="button" class="primary"></button>
+      </div>
+    </div>
+    <nav id="steps" class="screen" aria-label="Assessment steps"></nav>
+    <div class="statusbar screen">
+      <span id="mode"></span>
+      <span id="progress" role="status"></span>
+    </div>
+    <section id="stage" class="screen" aria-labelledby="title">
+      <h2 id="title" tabindex="-1"></h2>
+      <p id="prompt"></p>
+      <div id="target" hidden></div>
+      <div id="controls"></div>
+      <div class="pager">
+        <button type="button" id="back">Back</button>
+        <div class="actions">
+          <button id="preview" type="button" class="light">View plan</button>
+          <button id="next" type="button" class="primary"></button>
+        </div>
+      </div>
+    </section>
+    <section id="report" aria-labelledby="plan-title" hidden>
+      <div class="report-heading">
+        <div>
+          <p class="eyebrow" id="report-mode"></p>
+          <h2 id="plan-title" tabindex="-1">Migration plan</h2>
+        </div>
+        <div class="actions screen">
+          <button type="button" class="light" id="download">Download JSON</button>
+          <button type="button" class="primary" id="print">Print / Save PDF</button>
+        </div>
+      </div>
+      <details id="json" class="screen" hidden>
+        <summary>View report JSON</summary>
+        <pre id="raw" tabindex="0" aria-label="Report JSON"></pre>
+      </details>
+      <div id="results"></div>
+      <div class="follow screen">
+        <div><strong>Discuss a limited pilot</strong><p>Save your plan before leaving. The request form receives none of your answers.</p></div>
+        <a class="primary" href="https://qorienta.com/partnerships?project=readiness#proposal" target="_top" rel="noreferrer">Request a pilot <span aria-hidden="true">↗</span></a>
+      </div>
+      <button type="button" id="edit" class="light screen">Review answers</button>
+    </section>
+    <footer class="screen">
+      <p>For planning only. No security certification or production approval.</p>
+      <a id="toolkit" href="./index.html" target="_top" rel="noreferrer">Open the toolkit <span aria-hidden="true">→</span></a>
+    </footer>
+    <div role="status" class="sr screen" id="announce"></div>
+  </main>
+</body>
+</html>
