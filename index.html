@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>QORIENTA | Quantum Security Toolkit</title>
+  <link rel="stylesheet" href="./toolkit.css">
+  <script defer src="./assessment.js"></script>
+  <script defer src="./toolkit.js"></script>
+</head>
+<body>
+  <header class="hero screen">
+    <div class="wrap">
+      <div class="eyebrow">QORIENTA &nbsp; / &nbsp; Planning tools</div>
+      <h1>Quantum Security Toolkit</h1>
+      <p>Prioritize a migration, check byte budgets and test an approval policy using synthetic metadata.</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <noscript>This local worksheet requires JavaScript. Enable it and reopen this page.</noscript>
+    <div class="privacy screen">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg>
+      <span><strong>Local session.</strong> Use invented values only. No scans or uploads. Refreshing clears changes.</span>
+      <button id="reset" class="link">Reset examples</button>
+    </div>
+    <div class="tabs screen" role="tablist" aria-label="Toolkit sections">
+      <button id="inventory-tab" role="tab" aria-selected="true" aria-controls="inventory">Migration</button>
+      <button id="sizes-tab" role="tab" aria-selected="false" aria-controls="sizes" tabindex="-1">ML-KEM sizes</button>
+      <button id="policy-tab" role="tab" aria-selected="false" aria-controls="policy" tabindex="-1">Approval policy</button>
+      <button id="report-tab" role="tab" aria-selected="false" aria-controls="report" tabindex="-1">Report</button>
+    </div>
+
+    <section class="screen" id="inventory" role="tabpanel" aria-labelledby="inventory-tab" tabindex="0">
+      <div class="heading">
+        <div>
+          <h2>Migration inventory</h2>
+          <p>Start with the three examples or add your own. Each item describes one use of cryptography.</p>
+        </div>
+        <button id="add" class="solid">Add item</button>
+      </div>
+      <div class="inventory">
+        <aside aria-label="Inventory items">
+          <div class="listheading"><b>Items</b><span id="total"></span></div>
+          <div id="list"></div>
+        </aside>
+        <div class="editor">
+          <div class="editorheading">
+            <h3 id="editing">Item 01</h3>
+            <button id="remove" class="link">Remove item</button>
+          </div>
+          <div class="fields">
+            <label>Use case<select id="use"></select></label>
+            <label>Current method<select id="algorithm"></select></label>
+            <label>Remaining lifetime (years)<input id="lifetime" type="number" min="0" max="100" step="1" required inputmode="numeric" autocomplete="off"></label>
+            <label id="retention-label"><span>Retention after issue (years)</span><input id="retention" type="number" min="0" max="100" step="1" required inputmode="numeric" autocomplete="off"></label>
+            <label>Business importance<select id="importance"><option value="routine">Routine</option><option value="critical">Critical</option></select></label>
+            <label>Review cutoff for all items<select id="cutoff"><option value="3">3 years</option><option value="5">5 years</option><option value="10">10 years</option><option value="15">15 years</option></select></label>
+          </div>
+          <p class="hint">Use 0–100 whole years. Lifetime is how long you expect to keep issuing records. Choose 0 if issuance has stopped.</p>
+          <div id="finding" class="result" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+      <details>
+        <summary>How the priorities work</summary>
+        <ol id="rules"></ol>
+        <p>The report groups items by priority, then puts longer horizons first. Review the assumptions with the system owner.</p>
+      </details>
+    </section>
+
+    <section class="screen" id="sizes" role="tabpanel" aria-labelledby="sizes-tab" tabindex="0" hidden>
+      <div class="heading"><div>
+        <h2>ML-KEM byte budgets</h2>
+        <p>Compare one raw encapsulation key and one ciphertext with a shared storage limit.</p>
+      </div></div>
+      <div class="columns">
+        <div class="inputs">
+          <div class="fields">
+            <label>Parameter set<select id="variant"><option value="512">ML-KEM-512</option><option value="768">ML-KEM-768</option><option value="1024">ML-KEM-1024</option></select></label>
+            <label>Pair budget (bytes)<input id="budget" type="number" min="1" max="1000000000" step="1" inputmode="numeric" autocomplete="off" required></label>
+          </div>
+          <h3>Certificate <span class="muted">Optional</span></h3>
+          <p>Use only the size of a fictional certificate. Fill in both fields or leave both blank.</p>
+          <div class="fields">
+            <label>Size (bytes)<input id="certificateBytes" type="number" min="1" max="1000000000" step="1" inputmode="numeric" autocomplete="off" placeholder="e.g. 2400"></label>
+            <label>Budget (bytes)<input id="certificateBudget" type="number" min="1" max="1000000000" step="1" inputmode="numeric" autocomplete="off" placeholder="e.g. 4096"></label>
+          </div>
+          <p class="hint">Use whole byte counts from 1 to 1,000,000,000. Never paste certificates, keys or other data.</p>
+        </div>
+        <div id="size-result" class="result" role="status" aria-live="polite"></div>
+      </div>
+      <div id="compare"></div>
+      <p class="context" id="sizing-scope"></p>
+      <a class="link" href="https://qorienta.com/developers" target="_blank" rel="noreferrer">Compare encoded records in the developer tools</a>
+    </section>
+
+    <section class="screen" id="policy" role="tabpanel" aria-labelledby="policy-tab" tabindex="0" hidden>
+      <div class="heading"><div>
+        <h2>Approval policy</h2>
+        <p>Can enough nodes approve a request and leave time to finish it before expiry?</p>
+      </div></div>
+      <div class="columns">
+        <div class="inputs">
+          <div class="fields">
+            <label>Total nodes<input id="nodes" type="number" min="1" max="100" step="1" required inputmode="numeric" autocomplete="off"></label>
+            <label>Approvals required<input id="required" type="number" min="1" max="100" step="1" required inputmode="numeric" autocomplete="off"></label>
+            <label>Unavailable nodes<input id="unavailable" type="number" min="0" max="100" step="1" required inputmode="numeric" autocomplete="off"></label>
+            <label>Deadline (seconds)<input id="deadline" type="number" min="1" max="86400" step="1" required inputmode="numeric" autocomplete="off"></label>
+            <label>Time to quorum (seconds)<input id="approvals" type="number" min="0" max="86400" step="1" required inputmode="numeric" autocomplete="off"></label>
+            <label>Operation time (seconds)<input id="operation" type="number" min="0" max="86400" step="1" required inputmode="numeric" autocomplete="off"></label>
+          </div>
+          <p class="hint">Use 1–100 nodes and whole seconds up to 86,400. Completion at the deadline counts as expired.</p>
+        </div>
+        <div id="policy-result" class="result" role="status" aria-live="polite"></div>
+      </div>
+      <p class="context" id="policy-scope"></p>
+      <a class="link" href="https://qorienta.com/lab/simulator" target="_blank" rel="noreferrer">Try an approval decision in the SatoshiQuantum simulator</a>
+    </section>
+
+    <section id="report" role="tabpanel" aria-labelledby="report-tab" tabindex="0" hidden>
+      <div class="heading">
+        <div><div class="eyebrow">QORIENTA · Local assessment</div><h2>Planning report</h2></div>
+        <div class="actions screen"><button class="outline" id="save">Download JSON</button><button id="print" class="solid">Print / Save PDF</button></div>
+      </div>
+      <div id="report-body"></div>
+    </section>
+    <div id="announce" class="screen" role="status"></div>
+    <footer class="screen">
+      <div><h3>Scope and references</h3><p id="scope"></p></div>
+      <nav aria-label="Reference material">
+        <a href="https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf#page=48" target="_blank" rel="noreferrer">NIST FIPS 203 · Table 3</a>
+        <a href="https://csrc.nist.gov/pubs/fips/204/final" target="_blank" rel="noreferrer">NIST FIPS 204 · Signatures</a>
+        <a href="https://pages.nist.gov/nccoe-migration-post-quantum-cryptography/FAQ/" target="_blank" rel="noreferrer">NIST NCCoE · Migration FAQ</a>
+      </nav>
+    </footer>
+  </main>
+</body>
+</html>

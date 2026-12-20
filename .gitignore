@@ -1,0 +1,15 @@
+# Publish only reviewed, synthetic examples.
+*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/index.html
+!/assessment.js
+!/toolkit.js
+!/toolkit.css
+!/toolkit.test.mjs
+!/package.json
+!/.github/
+!/.github/dependabot.yml
+!/.github/workflows/
+!/.github/workflows/ci.yml
