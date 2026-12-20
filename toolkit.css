@@ -31,6 +31,8 @@ button:disabled{cursor:default;opacity:.55}
 .embedded .hero{display:none}
 .privacy,.heading,.editorheading,.listheading,.item-label,.recommendation,.actions{display:flex;align-items:center;justify-content:space-between;gap:1rem}
 .privacy{padding:1rem 0;font-size:.98rem;color:#314f70;gap:.68rem}
+#report-preview{padding:1rem;background:var(--wash);margin:1rem 0;color:var(--blue);border-radius:6px}
+#report-json{overflow:auto;max-height:18rem;color:var(--ink);font: .88rem/1.6 var(--mono);margin:.8rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 #reset-choice{padding:1rem;background:var(--wash);border:1px solid var(--line);border-radius:6px;margin-bottom:1rem}
 #reset-choice .actions{margin-top:.8rem}
 #reset-choice button{flex:0 1 auto}

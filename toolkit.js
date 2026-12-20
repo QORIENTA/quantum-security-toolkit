@@ -160,6 +160,9 @@
 
   function prepareReport() {
     const wrap = $("report-body");
+    $("report-preview").hidden=true;
+    $("report-preview").open=false;
+    $("report-json").textContent="";
     const errors=[];
     for (const [section, test] of [
       ...state.inventory.map((entry,i)=>["Migration · "+itemName(i),()=>api.assess(entry,state.cutoff)]),
@@ -280,15 +283,23 @@
   $("save").onclick=()=>{
     const result=prepareReport();
     if (!result) return;
-    const blob=new Blob([JSON.stringify(result,null,2)],{type:"application/json"});
-    const link=element("a");
+    // Initiate the download in the containing page only for the same-origin
+    // QORIENTA worksheet. Cross-origin embeds and offline copies stay local.
+    const host=window.frameElement?.ownerDocument;
+    const doc=host && host.location.pathname==="/toolkit" ? host : document;
+    const data=JSON.stringify(result,null,2);
+    const blob=new Blob([data],{type:"application/json"});
+    const link=doc.createElement("a");
+    const url=doc.defaultView.URL.createObjectURL(blob);
     link.download="qorienta-planning-report.json";
-    link.href=URL.createObjectURL(blob);
-    document.body.append(link);
+    link.href=url;
+    doc.body.appendChild(link);
     link.click();
     link.remove();
-    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-    $("announce").textContent="JSON prepared. Check your browser’s downloads.";
+    setTimeout(()=>doc.defaultView.URL.revokeObjectURL(url),30000);
+    $("announce").textContent="JSON prepared. Check your browser’s downloads or open the JSON preview.";
+    $("report-json").textContent=data;
+    $("report-preview").hidden=false;
   };
   $("print").onclick=()=>{if(prepareReport()) window.print();};
   window.addEventListener("beforeprint",prepareReport);
