@@ -4,6 +4,8 @@
 
   const tls = typeof module !== "undefined" && module.exports ?
     require("./negotiation.js") : window.QorientaNegotiation;
+  const signatures = typeof module !== "undefined" && module.exports ?
+    require("./signature.js") : window.QorientaSignature;
 
   const families = {
     rsa: "RSA key transport", ecdh: "ECDH / X25519", dh: "Finite-field DH",
@@ -23,6 +25,7 @@
     migration: "https://pages.nist.gov/nccoe-migration-post-quantum-cryptography/FAQ/",
     sizes: "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf#page=48",
     signatures: "https://csrc.nist.gov/pubs/fips/204/final",
+    hashSignatures: "https://csrc.nist.gov/pubs/fips/205/final",
     keyShares: "https://www.rfc-editor.org/rfc/rfc9846.html#section-4.3.8",
     hybridShare: "https://www.rfc-editor.org/rfc/rfc10024.html#section-4.1"
   };
@@ -56,6 +59,11 @@
       ],
       sizing: {variant:768, budget:3072, certificateBytes:null, certificateBudget:null},
       negotiation: {clientId:"classical-first", policyId:"available"},
+      route: {requirement:"both", hops:[
+        {group:"hybrid", auth:"classical"},
+        {group:"unknown", auth:"mldsa"}
+      ]},
+      signature: {...signatures.defaults},
       policy: {nodes:5, required:3, unavailable:1, deadline:30, approvals:18, operation:4}
     };
   }
@@ -163,16 +171,50 @@
         !overlap || !spareNodes ? "Review policy" : "Feasible in this model",notes,scope:policyScope};
   }
 
-  function report({inventory,cutoff,sizing,policy,negotiation}) {
+  const paths = ["Browser to edge", "Edge to origin"];
+  const groupNames = {hybrid:"X25519MLKEM768", classical:"X25519", unknown:"Unknown"};
+  const authNames = {mldsa:"ML-DSA", classical:"Classical", unknown:"Unverified"};
+  const routeScope = "Each hop is a separate fictional TLS 1.3 connection. Authentication means the server’s handshake signature. The certificate chain and identity checks are outside this exercise. No live connection is inspected.";
+  function checkRoute(input) {
+    const {requirement,hops} = input ?? {};
+    if (!["exchange","both"].includes(requirement) || !Array.isArray(hops) || hops.length!==paths.length) {
+      throw new RangeError("Select a policy and supply both TLS hops.");
+    }
+    const both = requirement==="both";
+    const entries = paths.map((path,index)=>{
+      const {group,auth}=hops[index] ?? {};
+      if (typeof group!=="string" || typeof auth!=="string" ||
+          !Object.hasOwn(groupNames,group) || !Object.hasOwn(authNames,auth)) {
+        throw new RangeError("Choose a negotiated group and signature status for both hops.");
+      }
+      const gaps=[], missing=[];
+      if (group==="classical") gaps.push("The negotiated group is classical.");
+      if (group==="unknown") missing.push("Confirm the final key exchange group.");
+      if (both && auth==="classical") gaps.push("The server used a classical signature.");
+      if (both && auth==="unknown") missing.push("Confirm the server’s handshake signature.");
+      const status = gaps.length ? "gap" : missing.length ? "unknown" : "match";
+      return {path, group:groupNames[group], authentication:authNames[auth], status, gaps, missing};
+    });
+    const gaps=entries.filter(h=>h.gaps.length).length;
+    const unknown=entries.filter(h=>h.missing.length).length;
+    return {requirement, policy:both ? "Hybrid exchange and ML-DSA" : "Hybrid exchange only",
+      status:gaps ? "gap" : unknown ? "unknown" : "match",
+      matchingHops:entries.filter(h=>h.status==="match").length,
+      hopsWithGaps:gaps,hopsMissingEvidence:unknown,hops:entries,scope:routeScope};
+  }
+
+  function report({inventory,cutoff,sizing,policy,negotiation,route,signature}) {
     return {
       title:"QORIENTA Quantum Security Toolkit", version:1, scope,
       migration:{cutoffYears:cutoff, rules:[...rules], items:rankInventory(inventory,cutoff)},
       sizing:sizeCheck(sizing),policy:policyCheck(policy),sources:{...sources},
-      ...(negotiation === undefined ? {} : {negotiation:tls.negotiate(negotiation.clientId,negotiation.policyId)})
+      ...(negotiation === undefined ? {} : {negotiation:tls.negotiate(negotiation.clientId,negotiation.policyId)}),
+      ...(route === undefined ? {} : {route:checkRoute(route)}),
+      ...(signature === undefined ? {} : {signature:signatures.plan(signature)})
     };
   }
   const api={uses,families,priorityNames,sources,scope,rules,sizingScope,policyScope,example,
-    assess,rankInventory,sizeCheck,policyCheck,report};
+    assess,rankInventory,sizeCheck,policyCheck,report,checkRoute,routeScope,paths,groupNames,authNames};
   if (typeof module!=="undefined" && module.exports) module.exports=api;
   else window.QorientaToolkit=api;
 })();

@@ -3,6 +3,7 @@
 
   const api = window.QorientaToolkit;
   const tls = window.QorientaNegotiation;
+  const signatures = window.QorientaSignature;
   const $ = id => document.getElementById(id);
   const buttons = [...document.querySelectorAll('[role="tab"]')];
   const fmt = n => n.toLocaleString("en-US");
@@ -108,6 +109,7 @@
 
   function comparison(result) {
     const table=element("table");
+    table.className="kem-table";
     const caption=element("caption","Raw sizes · bytes");
     const head=table.createTHead().insertRow();
     for(const title of ["ML-KEM","Public key","Ciphertext","Pair","Budget"]) {
@@ -174,6 +176,75 @@
     if (error) return issue("tls-result",error);
     $("tls-result").replaceChildren(...exchangeSummary(result));
   }
+  function pathSummary(result) {
+    const verdicts={gap:"Policy gap",unknown:"Missing evidence",match:"Matches the policy"};
+    const path=element("div","","path-review");
+    result.hops.forEach(hop=>{
+      const block=element("div");
+      const badge=element("span",verdicts[hop.status],"badge "+({gap:"priority1",unknown:"priority2",match:"priority3"})[hop.status]);
+      block.append(badge,element("h4",hop.path),element("p",hop.group+" · "+hop.authentication+" signature"));
+      const notes=hop.gaps.concat(hop.missing);
+      if (notes.length) block.append(element("p",notes.join(" ")));
+      path.append(block);
+    });
+    const summary = result.status==="match" ? "Both hops match" :
+      result.status==="gap" ? "Policy gap on the path" : "Evidence needed";
+    return [element("h3",summary),
+      element("p",result.matchingHops+" of 2 hops match. "+(result.requirement==="both" ?
+        "Each hop needs hybrid exchange and an ML-DSA server signature." :
+        "Only key exchange counts. Check server signatures separately.")),path];
+  }
+  function updateRoute() {
+    const {value,error}=reading(()=>api.checkRoute(state.route));
+    if (error) return issue("route-result",error);
+    $("route-result").replaceChildren(...pathSummary(value));
+  }
+  const encodingNames={raw:"Binary",base64:"Base64",json:"JSON with Base64"};
+  function signatureTable(result) {
+    const table=element("table","","signature-table");
+    const head=table.createTHead().insertRow();
+    for (const title of ["Profile","Category","Raw","Encoded","Total","Byte limit","Eligibility"]) {
+      const th=element("th",title);
+      th.scope="col";
+      head.append(th);
+    }
+    table.prepend(element("caption","Signature profiles · bytes"));
+    const body=table.createTBody();
+    for (const row of result.rows) {
+      const tr=body.insertRow();
+      const key=element("th",row.name);
+      key.scope="row";
+      tr.append(key);
+      if (row.eligible) tr.className="active";
+      const status=row.eligible ? "Eligible" : !row.meetsCategory ? "Below category" : "Over limit";
+      const values=[row.category,row.rawBytes,row.encodedBytes,row.totalBytes].map(fmt);
+      values.push(remaining(row.headroom),status);
+      values.forEach((value,i)=>{
+        const cell=tr.insertCell();
+        cell.textContent=value;
+        cell.dataset.title=head.cells[i+1].textContent;
+      });
+    }
+    return table;
+  }
+  function signatureSummary(result) {
+    const allowed=result.rows.filter(r=>r.meetsCategory);
+    const smallest=allowed.reduce((a,b)=>a.totalBytes<=b.totalBytes ? a : b);
+    const count=result.eligible.length;
+    const title=count===0 ? "No profiles fit both limits" : count===1 ? "1 eligible profile" : count+" eligible profiles";
+    const description="Smallest at category "+result.minimum+" or higher";
+    return [element("h3",title),element("p",description+" · "+smallest.name),
+      pair(metric("Record size",fmt(smallest.totalBytes)+" B"),metric("Byte limit",remaining(smallest.headroom))),
+      element("p",count ? "Check verifier support and performance before choosing a profile." :
+        "Review the record limit or try a different format without lowering the required category.")];
+  }
+  function updateSignatures() {
+    const {value,error}=reading(()=>signatures.plan(state.signature));
+    $("sig-table").replaceChildren();
+    if(error) return issue("sig-result",error);
+    $("sig-result").replaceChildren(...signatureSummary(value));
+    $("sig-table").append(signatureTable(value));
+  }
   function policySummary(p) {
     const notes=element("ul");
     notes.append(...list(p.notes));
@@ -196,6 +267,8 @@
       ...state.inventory.map((entry,i)=>["Migration · "+itemName(i),()=>api.assess(entry,state.cutoff)]),
       ["ML-KEM sizes",()=>api.sizeCheck(state.sizing)],
       ["Hybrid TLS",()=>tls.negotiate(state.negotiation.clientId,state.negotiation.policyId)],
+      ["TLS path",()=>api.checkRoute(state.route)],
+      ["Signatures",()=>signatures.plan(state.signature)],
       ["Approval policy",()=>api.policyCheck(state.policy)]
     ]) {
       const result=reading(test);
@@ -243,8 +316,16 @@
       element("p",policy.required+" of "+policy.nodes+" approvals · "+policy.unavailable+" unavailable · "+
       policy.approvalSeconds+" s to quorum + "+policy.operationSeconds+" s for the operation · "+policy.deadlineSeconds+" s deadline"),
       ...policySummary(policy),element("p",policy.scope));
-    wrap.append(sizingBlock,exchange,policyBlock,element("h3","Planning rules"),method,
-      element("p","References · NIST FIPS 203, Table 3 · NIST FIPS 204 · NIST NCCoE migration FAQ · RFC 9846 §4.3.8 · RFC 10024 §4.1","muted"));
+    const pathBlock=element("article");
+    pathBlock.append(element("h3","TLS migration check · "+result.route.policy),...pathSummary(result.route),
+      element("p",result.route.scope));
+    const sigBlock=element("article");
+    const sig=result.signature;
+    sigBlock.append(element("h3","Signature budgets · "+encodingNames[sig.encoding]),
+      element("p",fmt(sig.budget)+" B limit · "+fmt(sig.overhead)+" B other fields · Minimum category "+sig.minimum),
+      ...signatureSummary(sig),signatureTable(sig),element("p",sig.scope),element("p",sig.assumptions));
+    wrap.append(sizingBlock,exchange,pathBlock,sigBlock,policyBlock,element("h3","Planning rules"),method,
+      element("p","References · NIST FIPS 203, Table 3 · NIST FIPS 204 and 205 · NIST NCCoE migration FAQ · RFC 9846 §4.3.8 · RFC 10024 §4.1","muted"));
     return result;
   }
 
@@ -324,6 +405,29 @@
       updateExchange();
     };
   }
+  const hops=["edge","origin"];
+  $("route-policy").onchange=()=>{
+    state.route.requirement=$("route-policy").value;
+    updateRoute();
+  };
+  hops.forEach((name,index)=>{
+    for(const [field,labels] of [["group",api.groupNames],["auth",api.authNames]]){
+      const control=$(name+"-"+field);
+      control.replaceChildren(...Object.entries(labels).map(([id,title])=>new Option(title,id)));
+      control.onchange=()=>{
+        state.route.hops[index][field]=control.value;
+        updateRoute();
+      };
+    }
+  });
+  for(const key of Object.keys(signatures.defaults)){
+    const control=$("sig-"+key);
+    const number=key==="budget"||key==="overhead";
+    control[number?"oninput":"onchange"]=()=>{
+      state.signature[key]=number ? markField(control) : key==="minimum" ? Number(control.value) : control.value;
+      updateSignatures();
+    };
+  }
   $("save").onclick=()=>{
     const result=prepareReport();
     if (!result) return;
@@ -359,6 +463,18 @@
     $("tls-client").value=state.negotiation.clientId;
     $("tls-policy").value=state.negotiation.policyId;
     updateExchange();
+    $("route-policy").value=state.route.requirement;
+    hops.forEach((name,index)=>{
+      $(name+"-group").value=state.route.hops[index].group;
+      $(name+"-auth").value=state.route.hops[index].auth;
+    });
+    updateRoute();
+    for (const [key,value] of Object.entries(state.signature)){
+      const control=$("sig-"+key);
+      control.value=String(value);
+      control.removeAttribute("aria-invalid");
+    }
+    updateSignatures();
     updatePolicy();
     switchTab(buttons[0]);
   }
@@ -391,9 +507,15 @@
   $("sizing-scope").textContent=api.sizingScope;
   $("tls-scope").textContent=tls.scope;
   $("tls-bytes").textContent=tls.byteScope;
+  $("route-scope").textContent=api.routeScope;
+  const signatureNotes=signatures.plan();
+  $("sig-scope").textContent=signatureNotes.scope;
+  $("sig-assumptions").textContent=signatureNotes.assumptions;
   loadExamples();
   function openLinkedExercise() {
     if (window.location.hash==="#hybrid-negotiation") switchTab($("tls-tab"));
+    if (window.location.hash==="#migration-check") switchTab($("migration-check-tab"));
+    if (window.location.hash==="#signature-budget") switchTab($("signature-budget-tab"));
   }
   window.addEventListener("hashchange",openLinkedExercise);
   openLinkedExercise();
