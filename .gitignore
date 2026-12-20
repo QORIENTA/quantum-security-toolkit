@@ -6,6 +6,8 @@
 !/index.html
 !/assessment.js
 !/negotiation.js
+!/signature.js
+!/signature.test.mjs
 !/toolkit.js
 !/toolkit.css
 !/toolkit.test.mjs

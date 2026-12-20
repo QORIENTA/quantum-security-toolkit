@@ -39,7 +39,7 @@ button:disabled{cursor:default;opacity:.55}
 .privacy svg{flex:none;color:#087765}
 .privacy .link{margin-left:auto;flex:none}
 .tabs{
-  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;
+  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;
   background:#334965;border-radius:6px;overflow:hidden
 }
 .tabs button{
@@ -107,6 +107,17 @@ input::placeholder{color:#546a86}
 .result b+p{margin-top:-.65rem}
 #tls .fields{grid-template-columns:minmax(0,1fr)}
 #tls .inputs p{margin-top:1rem}
+#route fieldset{margin:1.5rem 0 0;border:0;border-top:1px solid var(--line);padding:1rem 0 0;min-width:0}
+#route legend{font-weight:620;padding-right:1rem}
+.path-review{width:100%;display:grid;gap:1rem;overflow-wrap:anywhere}
+.path-review>div{border-top:1px solid var(--line);padding-top:1rem}
+.result .path-review>div{border-color:#46607d}
+.path-review h4{margin:.6rem 0 .25rem}
+.path-review p+p{margin-top:.44rem}
+.signature-table th,.signature-table td{padding:.82rem .6rem}
+.signature-table td:last-child,.signature-table th:last-child{text-align:left}
+#sig-result .pair{grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))}
+#sig-result strong{font-size:clamp(1.16rem,1.65vw,1.57rem);overflow-wrap:anywhere}
 .exchange{margin:0;display:grid;gap:.65rem;overflow-wrap:anywhere;width:100%}
 .exchange div{display:grid;gap:.15rem}
 .exchange dt{font-size:.94rem}
@@ -148,10 +159,22 @@ footer p{max-width:55ch;margin-top:.65rem}
 footer a{display:block;padding:.25rem 0}
 @media(max-width:1000px){
   .wrap{width:91%}.columns{grid-template-columns:1fr}
+  .tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #report-tab{grid-column:span 2}
   .inventory{grid-template-columns:1fr}#list{display:flex;max-height:none;overflow-x:auto;scroll-snap-type:x proximity}
   #list button{flex:1 0 15.5rem;scroll-snap-align:start}
   #list button+button{border-left:1px solid var(--line)}
   #list button[aria-pressed="true"]{box-shadow:inset 0 4px var(--blue)}
+}
+@media screen and (max-width:900px){
+  .signature-table,.signature-table caption{display:block}
+  .signature-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .signature-table tbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.75rem}
+  .signature-table tr{padding:.95rem;display:block;border:1px solid var(--line);border-radius:5px}
+  .signature-table :is(th,td){padding:.2rem 0;display:flex;justify-content:space-between;align-items:baseline;gap:.4rem;border:0}
+  .signature-table td{font-size:.96rem;text-align:right;flex-wrap:wrap}
+  .signature-table td::before{content:attr(data-title);color:var(--muted);font-weight:400}
+  .signature-table th{font-weight:650;font-size:1.05rem}
 }
 @media(max-width:700px){
   .wrap{width:90%}.privacy{align-items:flex-start;flex-wrap:wrap;gap:.25rem .52rem}
@@ -183,7 +206,7 @@ footer a{display:block;padding:.25rem 0}
   tr{padding:.85rem;border-top:1px solid var(--line)}
   th,td{padding:.18rem 0;display:flex;justify-content:space-between;border:0;font-size:1rem}
   td::before{content:attr(data-title);color:var(--muted);font-weight:400}
-  th{justify-content:flex-start}th::before{content:"ML-KEM-"}
+  th{justify-content:flex-start}.kem-table th::before{content:"ML-KEM-"}
   .pair,.totals{overflow-wrap:anywhere}
 }
 @media print{
@@ -196,5 +219,7 @@ footer a{display:block;padding:.25rem 0}
   .totals{margin:10pt 0;background:white;border:1px solid #bbb;color:#111;padding:8pt}
   .badge{border:1px solid #888;color:#111;background:white}
   .metric strong{font-size:13pt}th,td{padding:4pt}
+  .signature-table th,.signature-table td{padding:3pt;font-size:9pt}
+  .signature-table tr{break-inside:avoid}
   .eyebrow{color:#111}
 }

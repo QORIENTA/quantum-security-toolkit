@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import toolkit from "./assessment.js";
 import tls from "./negotiation.js";
+import signatures from "./signature.js";
 
 const {example, assess, rankInventory, sizeCheck, policyCheck, report} = toolkit;
 const text = path => readFileSync(new URL(path,import.meta.url),"utf8");
@@ -157,6 +158,80 @@ test("unrecognized TLS inputs are rejected rather than downgraded",()=>{
   }
 });
 
+test("all 162 two-hop combinations keep classical evidence distinct from missing observations",()=>{
+  const choices=Object.keys(toolkit.groupNames).flatMap(group=>
+    Object.keys(toolkit.authNames).map(auth=>({group,auth})));
+  assert.equal(choices.length,9);
+  for(const requirement of ["both","exchange"]) for(const left of choices) for(const right of choices) {
+    const hops=[left,right];
+    const result=toolkit.checkRoute({requirement,hops});
+    const needAuth=requirement==="both";
+    const failures=hops.filter(h=>h.group==="classical" || (needAuth && h.auth==="classical"));
+    const unknown=hops.filter(h=>h.group==="unknown" || (needAuth && h.auth==="unknown"));
+    const match=hops.filter(h=>h.group==="hybrid" && (!needAuth || h.auth==="mldsa"));
+    assert.equal(result.status,failures.length?"gap":unknown.length?"unknown":"match");
+    assert.equal(result.matchingHops,match.length);
+    assert.equal(result.hopsWithGaps,failures.length);
+    assert.equal(result.hopsMissingEvidence,unknown.length);
+    for(const [i,h] of hops.entries()){
+      const selected=result.hops[i];
+      assert.equal(selected.status,failures.includes(h)?"gap":unknown.includes(h)?"unknown":"match");
+      assert.equal(Boolean(selected.missing.length),unknown.includes(h));
+      assert.equal(Boolean(selected.gaps.length),failures.includes(h));
+    }
+  }
+});
+
+test("a classical signature and unknown exchange can coexist on one hop",()=>{
+  const state=example();
+  state.route.hops[1].auth="classical";
+  const review=toolkit.checkRoute(state.route);
+  assert.equal(review.status,"gap");
+  assert.equal(review.hopsWithGaps,2);
+  assert.equal(review.hopsMissingEvidence,1);
+  assert.equal(review.hops[1].gaps.length,1);
+  assert.equal(review.hops[1].missing.length,1);
+  state.route.requirement="exchange";
+  assert.equal(toolkit.checkRoute(state.route).status,"unknown");
+  state.route.hops[1].group="hybrid";
+  assert.equal(toolkit.checkRoute(state.route).status,"match");
+  state.route.requirement="both";
+  assert.equal(toolkit.checkRoute(state.route).status,"gap");
+});
+
+test("missing hops and unrecognized policies or algorithms cannot pass the route check",()=>{
+  const route=example().route;
+  for (const hops of [null,[],[route.hops[0]],Array(2),[...route.hops,route.hops[0]]]) {
+    assert.throws(()=>toolkit.checkRoute({requirement:"both",hops}),RangeError);
+  }
+  for(const value of [null,undefined,{},5,"","constructor","__proto__",["hybrid"]]){
+    assert.throws(()=>toolkit.checkRoute({...route,requirement:value}),RangeError);
+    for(const key of ["group","auth"]){
+      const hops=[route.hops[0],{...route.hops[1],[key]:value}];
+      assert.throws(()=>toolkit.checkRoute({requirement:"both",hops}),RangeError);
+    }
+  }
+});
+
+test("the local report includes both new exercises, excludes extra fields and accepts prior inputs",()=>{
+  const state=example();
+  state.route.hops[1].address="unlisted-field";
+  state.signature.extra="unlisted-field";
+  const before=report(state);
+  assert.deepEqual(before.signature,signatures.plan());
+  assert.deepEqual(before.route,toolkit.checkRoute(example().route));
+  assert.ok(!JSON.stringify(before).includes("unlisted-field"));
+  assert.equal(before.signature.eligible.length,0);
+  state.signature.encoding="raw";
+  assert.deepEqual(report(state).signature.eligible,["ML-DSA-65"]);
+  state.signature.budget=NaN;
+  assert.throws(()=>report(state),RangeError);
+  delete state.signature;
+  delete state.route;
+  const previous=report(state);
+  assert.ok(!Object.hasOwn(previous,"signature") && !Object.hasOwn(previous,"route"));
+});
+
 test("offline page uses local scripts, restrictive controls and explicit reporting actions",()=>{
   const page=text("index.html");
   const code=text("toolkit.js");
@@ -168,10 +243,18 @@ test("offline page uses local scripts, restrictive controls and explicit reporti
   for(const input of page.matchAll(/<input [^>]+>/g)) assert.match(input[0],/type="number"/);
   assert.doesNotMatch(page,/<textarea|contenteditable|<form\b/i);
   assert.deepEqual([...page.matchAll(/<script defer src="([^"]+)"/g)].map(m=>m[1]),
-    ["./negotiation.js","./assessment.js","./toolkit.js"]);
+    ["./negotiation.js","./signature.js","./assessment.js","./toolkit.js"]);
+  for(const slug of ["migration-check","signature-budget"]){
+    assert.ok(ids.includes(slug+"-tab"));
+    assert.ok(code.includes("#"+slug));
+    assert.ok(page.includes('href="https://qorienta.com/research/'+slug+'" target="_top"'));
+  }
+  for(const label of ["edge-group","edge-auth","origin-group","origin-auth",...Object.keys(signatures.defaults).map(k=>"sig-"+k)]) {
+    assert.ok(ids.includes(label),label);
+  }
   assert.match(page,/aria-controls="tls"/);
   assert.match(code,/#hybrid-negotiation/);
-  assert.doesNotMatch(code+text("assessment.js")+text("negotiation.js"),/fetch\s*\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|innerHTML/);
+  assert.doesNotMatch(code+text("assessment.js")+text("negotiation.js")+text("signature.js"),/fetch\s*\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|innerHTML/);
   assert.match(code,/window\.print\(\)/);
   assert.match(code,/application\/json/);
 });
