@@ -2,6 +2,11 @@
 *
 !/.gitignore
 !/README.md
+!/CHANGELOG.md
+!/readiness.html
+!/readiness.js
+!/readiness.css
+!/readiness.test.mjs
 !/LICENSE
 !/index.html
 !/assessment.js

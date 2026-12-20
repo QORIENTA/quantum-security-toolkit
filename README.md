@@ -2,13 +2,38 @@
 
 A local worksheet for exploring post-quantum migration priorities, TLS 1.3 decisions across a connection path, signature and ML-KEM byte limits, and time-bound approvals with synthetic examples.
 
-[Open the toolkit on QORIENTA](https://qorienta.com/toolkit)
+[Open the toolkit](https://qorienta.com/toolkit) · [Enterprise assessment](https://qorienta.com/assessment) · [Changelog](./CHANGELOG.md)
 
 ## Run offline
 
 Download the repository as a ZIP, extract it and open **index.html** in a modern browser with JavaScript enabled. Keep the files in the same directory. All six exercises and the report work without an account, network connection, package installation or web server.
 
 Use invented metadata only. The worksheet accepts fixed choices and numbers. It does not inspect infrastructure, receive keys, parse certificates, upload files or save changes between visits. Reference links lead to public websites. Save your report before following the research link in the same tab. Choose a local destination in the print dialog to keep the report on your device.
+
+## Enterprise readiness assessment
+
+Open **[readiness.html](./readiness.html)** offline, or choose **Start assessment** from the toolkit. Plan one fictional service across two TLS connections. Selecting **Load example** and then **View plan** gives you six documented checks, three known gaps and three checks with missing evidence.
+
+1. **Scope** covers decision ownership, cryptographic inventory, the protection horizon and supplier dependencies.
+2. **TLS path** compares the negotiated group and server handshake signature independently for client to edge and edge to origin. This exercise uses a hypothetical target of X25519MLKEM768 and ML-DSA on each hop. It assumes full TLS 1.3 handshakes. Leave unobserved results unknown.
+3. **Operations** covers final encoded sizes, key lifecycle, monitoring and rollback.
+4. **Migration plan** lists proposed owners, next actions and the evidence to collect. Scope comes first, then both TLS connections, then operations. A confirmed gap precedes an unknown in the same phase. A final decision requires a separate human review.
+
+An unknown means the evidence is missing. A gap means the example explicitly differs from the selected target or has a known shortfall. Documented means the user selected a matching result or recorded evidence. No score, certificate, deployment approval or inspection is provided.
+
+The worksheet only accepts fixed choices and keeps them in page memory. A report contains the selections, so keep exports local. **Reset** clears the worksheet after confirmation and leaves downloaded files untouched. The optional **Request a pilot** link opens a separate page with a fixed project label. The link includes no answers or report data. Export before navigating away.
+
+### Local API
+
+```js
+const readiness = require("./readiness.js");
+const answers = readiness.example(); // Or readiness.blank() for all unknowns
+answers.originExchange = "documented";
+const report = readiness.plan(answers);
+console.log(report.counts, report.first, report.phases);
+```
+
+Each entry in `readiness.checks` defines an ID and an option type. Pass an object keyed by those IDs with values `"unknown"`, `"gap"` or `"documented"`. Unset checks default to unknown. Invalid choices raise a range error. Extra properties are omitted. The browser exposes the same functions on `window.QorientaReadiness`. Browser exports add a source label for blank, example and edited example scenarios. The existing toolkit report is independent of this assessment.
 
 ## Try the examples
 
@@ -75,7 +100,7 @@ The report records the selected format and the complete comparison under `signat
 
 ## Tests
 
-With Node.js 22 or 24, run `node --test` from this directory. The tests use the built-in test runner, synthetic examples and local source files. They cover all 162 path and policy combinations, signature encoding lengths, category and byte boundaries, and compatibility with reports created from the earlier input format.
+With Node.js 22 or 24, run `node --test` from this directory. The tests use the built-in test runner, synthetic examples and local source files. They cover all 162 path and policy combinations, signature encoding lengths, category and byte boundaries, and compatibility with reports created from the earlier input format. Assessment tests also check all 81 combinations per phase, report privacy, ordering and reset behavior.
 
 ## License
 
