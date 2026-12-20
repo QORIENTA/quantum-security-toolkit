@@ -8,6 +8,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
   <title>QORIENTA | Quantum Security Toolkit</title>
   <link rel="stylesheet" href="./toolkit.css">
+  <script defer src="./negotiation.js"></script>
   <script defer src="./assessment.js"></script>
   <script defer src="./toolkit.js"></script>
 </head>
@@ -16,7 +17,7 @@
     <div class="wrap">
       <div class="eyebrow">QORIENTA &nbsp; / &nbsp; Planning tools</div>
       <h1>Quantum Security Toolkit</h1>
-      <p>Prioritize a migration, check byte budgets and test an approval policy using synthetic metadata.</p>
+      <p>Plan a migration, check byte budgets, compare TLS key exchanges and test an approval policy with synthetic examples.</p>
     </div>
   </header>
   <main class="wrap">
@@ -36,6 +37,7 @@
     <div class="tabs screen" role="tablist" aria-label="Toolkit sections">
       <button id="inventory-tab" role="tab" aria-selected="true" aria-controls="inventory">Migration</button>
       <button id="sizes-tab" role="tab" aria-selected="false" aria-controls="sizes" tabindex="-1">ML-KEM sizes</button>
+      <button id="tls-tab" role="tab" aria-selected="false" aria-controls="tls" tabindex="-1">Hybrid TLS</button>
       <button id="policy-tab" role="tab" aria-selected="false" aria-controls="policy" tabindex="-1">Approval policy</button>
       <button id="report-tab" role="tab" aria-selected="false" aria-controls="report" tabindex="-1">Report</button>
     </div>
@@ -103,6 +105,31 @@
       <a class="link" href="https://qorienta.com/developers" target="_blank" rel="noreferrer">Compare encoded records in the developer tools</a>
     </section>
 
+    <section class="screen" id="tls" role="tabpanel" aria-labelledby="tls-tab" tabindex="0" hidden>
+      <div class="heading"><div>
+        <h2>Hybrid TLS negotiation</h2>
+        <p>Does a client that supports hybrid key exchange actually use it? Change only the server policy and watch the selected group.</p>
+      </div></div>
+      <div class="columns">
+        <div class="inputs">
+          <div class="fields">
+            <label>Client profile<select id="tls-client"></select></label>
+            <label>Server policy<select id="tls-policy" aria-describedby="tls-rule"></select></label>
+          </div>
+          <p id="tls-rule" class="hint"></p>
+          <p>X25519 is the classical group. X25519MLKEM768 combines X25519 with ML-KEM-768.</p>
+        </div>
+        <div id="tls-result" class="result" role="status" aria-live="polite" aria-atomic="true"></div>
+      </div>
+      <p class="context" id="tls-scope"></p>
+      <a class="link" href="https://qorienta.com/research/hybrid-negotiation" target="_top">Read the hybrid key exchange research summary</a>
+      <details>
+        <summary>What counts toward the byte total?</summary>
+        <p id="tls-bytes"></p>
+        <p>An X25519 client share contains 32 bytes. A hybrid client share contains 1,216 bytes. With their entry headers, these occupy 36 and 1,220 bytes respectively.</p>
+      </details>
+    </section>
+
     <section class="screen" id="policy" role="tabpanel" aria-labelledby="policy-tab" tabindex="0" hidden>
       <div class="heading"><div>
         <h2>Approval policy</h2>
@@ -144,6 +171,8 @@
         <a href="https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf#page=48" target="_blank" rel="noreferrer">NIST FIPS 203 · Table 3</a>
         <a href="https://csrc.nist.gov/pubs/fips/204/final" target="_blank" rel="noreferrer">NIST FIPS 204 · Signatures</a>
         <a href="https://pages.nist.gov/nccoe-migration-post-quantum-cryptography/FAQ/" target="_blank" rel="noreferrer">NIST NCCoE · Migration FAQ</a>
+        <a href="https://www.rfc-editor.org/rfc/rfc9846.html#section-4.3.8" target="_blank" rel="noreferrer">RFC 9846 · TLS key shares</a>
+        <a href="https://www.rfc-editor.org/rfc/rfc10024.html#section-4.1" target="_blank" rel="noreferrer">RFC 10024 · Hybrid client share</a>
       </nav>
     </footer>
   </main>
