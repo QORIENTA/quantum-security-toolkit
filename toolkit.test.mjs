@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import toolkit from "./assessment.js";
+import tls from "./negotiation.js";
 
 const {example, assess, rankInventory, sizeCheck, policyCheck, report} = toolkit;
 const text = path => readFileSync(new URL(path,import.meta.url),"utf8");
@@ -95,6 +96,67 @@ test("approval reachability is independent of time and quorum overlap",()=>{
   }
 });
 
+test("TLS client entries include only key exchange bytes, group and length",()=>{
+  const x="X25519", h="X25519MLKEM768";
+  for (const [id,advertised,shares,bytes] of [
+    ["classical-first",[h,x],[x],36],
+    ["hybrid-first",[h,x],[h],1220],
+    ["both",[h,x],[h,x],1256],
+    ["classical-only",[x],[x],36]
+  ]) {
+    for (const policy of tls.policies) {
+      const n=tls.negotiate(id,policy.id);
+      assert.deepEqual(n.advertised,advertised);
+      assert.deepEqual(n.shares,shares);
+      assert.equal(n.entryBytes,bytes);
+    }
+  }
+});
+
+test("all 16 TLS profile pairs select the expected group or stop without a common group",()=>{
+  const x="X25519", h="X25519MLKEM768";
+  const cases=[
+    ["classical-first", [x, false], [h, true], [h, true], [x, false]],
+    ["hybrid-first", [h, false], [h, false], [h, false], [x, true]],
+    ["both", [h, false], [h, false], [h, false], [x, false]],
+    ["classical-only", [x, false], [x, false], [null, false], [x, false]]
+  ];
+  const policies=["available","prefer-hybrid","require-hybrid","classical-only"];
+  assert.deepEqual(tls.clients.map(c=>c.id),cases.map(([id])=>id));
+  assert.deepEqual(tls.policies.map(p=>p.id),policies);
+  for (const [profile,...outcomes] of cases) {
+    for (const [index,policy] of policies.entries()) {
+      const n=tls.negotiate(profile,policy);
+      assert.deepEqual([n.selected,n.retry],outcomes[index],profile+" / "+policy);
+      if (n.selected) assert.ok(n.advertised.includes(n.selected));
+      if (n.retry) assert.ok(!n.shares.includes(n.selected));
+      assert.ok(n.explanation && n.rule && n.scope && n.byteScope);
+    }
+  }
+});
+
+test("TLS report preserves the chosen scenario and excludes unknown fields",()=>{
+  const state=example();
+  const first=report(state).negotiation;
+  assert.equal(first.selected,"X25519");
+  state.negotiation.policyId="prefer-hybrid";
+  state.negotiation.secret="unlisted-field";
+  const result=report(state);
+  assert.deepEqual(result.negotiation,tls.negotiate("classical-first","prefer-hybrid"));
+  assert.ok(!JSON.stringify(result).includes("unlisted-field"));
+  assert.equal(result.negotiation.retry,true);
+  assert.deepEqual(example().negotiation,{clientId:"classical-first",policyId:"available"});
+  delete state.negotiation;
+  assert.ok(!Object.hasOwn(report(state),"negotiation"));
+});
+
+test("unrecognized TLS inputs are rejected rather than downgraded",()=>{
+  for (const invalid of [undefined,null,3,"","constructor","__proto__",["classical-only"]]) {
+    assert.throws(()=>tls.negotiate(invalid,"available"),RangeError);
+    assert.throws(()=>tls.negotiate("both",invalid),RangeError);
+  }
+});
+
 test("offline page uses local scripts, restrictive controls and explicit reporting actions",()=>{
   const page=text("index.html");
   const code=text("toolkit.js");
@@ -105,7 +167,11 @@ test("offline page uses local scripts, restrictive controls and explicit reporti
   for(const [,id] of code.matchAll(/\$\("([^"]+)"\)/g)) assert.ok(ids.includes(id),id);
   for(const input of page.matchAll(/<input [^>]+>/g)) assert.match(input[0],/type="number"/);
   assert.doesNotMatch(page,/<textarea|contenteditable|<form\b/i);
-  assert.doesNotMatch(code+text("assessment.js"),/fetch\s*\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|innerHTML/);
+  assert.deepEqual([...page.matchAll(/<script defer src="([^"]+)"/g)].map(m=>m[1]),
+    ["./negotiation.js","./assessment.js","./toolkit.js"]);
+  assert.match(page,/aria-controls="tls"/);
+  assert.match(code,/#hybrid-negotiation/);
+  assert.doesNotMatch(code+text("assessment.js")+text("negotiation.js"),/fetch\s*\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|innerHTML/);
   assert.match(code,/window\.print\(\)/);
   assert.match(code,/application\/json/);
 });

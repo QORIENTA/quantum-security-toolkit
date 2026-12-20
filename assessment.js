@@ -2,6 +2,9 @@
 (function () {
   "use strict";
 
+  const tls = typeof module !== "undefined" && module.exports ?
+    require("./negotiation.js") : window.QorientaNegotiation;
+
   const families = {
     rsa: "RSA key transport", ecdh: "ECDH / X25519", dh: "Finite-field DH",
     rsaSign: "RSA signatures", ecdsa: "ECDSA", eddsa: "EdDSA",
@@ -19,7 +22,9 @@
   const sources = {
     migration: "https://pages.nist.gov/nccoe-migration-post-quantum-cryptography/FAQ/",
     sizes: "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf#page=48",
-    signatures: "https://csrc.nist.gov/pubs/fips/204/final"
+    signatures: "https://csrc.nist.gov/pubs/fips/204/final",
+    keyShares: "https://www.rfc-editor.org/rfc/rfc9846.html#section-4.3.8",
+    hybridShare: "https://www.rfc-editor.org/rfc/rfc10024.html#section-4.1"
   };
   const scope = "Synthetic metadata only. This planning exercise does not inspect systems, verify a deployment or certify security.";
   const rules = [
@@ -50,6 +55,7 @@
         {use:"archive", algorithm:"mlkem", lifetime:4, retention:8, critical:false}
       ],
       sizing: {variant:768, budget:3072, certificateBytes:null, certificateBudget:null},
+      negotiation: {clientId:"classical-first", policyId:"available"},
       policy: {nodes:5, required:3, unavailable:1, deadline:30, approvals:18, operation:4}
     };
   }
@@ -157,11 +163,12 @@
         !overlap || !spareNodes ? "Review policy" : "Feasible in this model",notes,scope:policyScope};
   }
 
-  function report({inventory,cutoff,sizing,policy}) {
+  function report({inventory,cutoff,sizing,policy,negotiation}) {
     return {
       title:"QORIENTA Quantum Security Toolkit", version:1, scope,
       migration:{cutoffYears:cutoff, rules:[...rules], items:rankInventory(inventory,cutoff)},
-      sizing:sizeCheck(sizing),policy:policyCheck(policy),sources:{...sources}
+      sizing:sizeCheck(sizing),policy:policyCheck(policy),sources:{...sources},
+      ...(negotiation === undefined ? {} : {negotiation:tls.negotiate(negotiation.clientId,negotiation.policyId)})
     };
   }
   const api={uses,families,priorityNames,sources,scope,rules,sizingScope,policyScope,example,

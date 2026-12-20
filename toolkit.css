@@ -39,7 +39,7 @@ button:disabled{cursor:default;opacity:.55}
 .privacy svg{flex:none;color:#087765}
 .privacy .link{margin-left:auto;flex:none}
 .tabs{
-  display:grid;grid-template-columns:repeat(4,1fr);gap:1px;
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;
   background:#334965;border-radius:6px;overflow:hidden
 }
 .tabs button{
@@ -105,6 +105,16 @@ input::placeholder{color:#546a86}
 .result p,.result li,.result .metric span{color:#d5e3f6}
 .result b,.result .highlight,.result .metric strong{color:var(--mint)}
 .result b+p{margin-top:-.65rem}
+#tls .fields{grid-template-columns:minmax(0,1fr)}
+#tls .inputs p{margin-top:1rem}
+.exchange{margin:0;display:grid;gap:.65rem;overflow-wrap:anywhere;width:100%}
+.exchange div{display:grid;gap:.15rem}
+.exchange dt{font-size:.94rem}
+.exchange dd{margin:0;font:500 1.02rem/1.4 var(--mono)}
+.result .exchange{border-left:2px solid var(--mint);padding-left:1rem}
+.result .exchange dt{color:#bfd1ec}
+.result .exchange div:last-child dd{color:var(--mint)}
+.result .exchange+.pair{padding-top:1rem;border-top:1px solid #46607d}
 #finding{margin-top:1.45rem}
 .recommendation{justify-content:flex-start;flex-wrap:wrap;gap:.7rem}
 .recommendation strong{font-weight:550}
@@ -147,6 +157,7 @@ footer a{display:block;padding:.25rem 0}
   .wrap{width:90%}.privacy{align-items:flex-start;flex-wrap:wrap;gap:.25rem .52rem}
   .privacy svg{margin-top:.15rem}.privacy span{flex:1}.privacy .link{margin:0 calc(100% - 12rem) 0 1.8rem}
   .tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #report-tab{grid-column:1/-1}
   .tabs button{min-height:3.25rem}
   .heading,footer{align-items:flex-start;flex-direction:column}
   .fields{gap:1.05rem .95rem}.actions{gap:.6rem}

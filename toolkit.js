@@ -2,6 +2,7 @@
   "use strict";
 
   const api = window.QorientaToolkit;
+  const tls = window.QorientaNegotiation;
   const $ = id => document.getElementById(id);
   const buttons = [...document.querySelectorAll('[role="tab"]')];
   const fmt = n => n.toLocaleString("en-US");
@@ -146,6 +147,33 @@
     }
     $("compare").append(comparison(result));
   }
+  function exchangeSummary(result) {
+    const steps = element("dl","","exchange");
+    for (const [title,value] of [
+      ["01 · Advertised groups",result.advertised.join(", ")],
+      ["02 · Shares in first ClientHello",result.shares.join(", ")],
+      ["03 · Selected group",result.selected ?? "No common group"]
+    ]) {
+      const row = element("div");
+      row.append(element("dt",title),element("dd",value));
+      steps.append(row);
+    }
+    const outcome = !result.selected ? "Incompatible" :
+      result.selected === "X25519" ? "Classical exchange" : "Hybrid exchange";
+    const retry = !result.selected ? "N/A" : result.retry ? "Yes" : "No";
+    return [
+      element("h3",outcome),steps,
+      pair(metric("Initial share entries",fmt(result.entryBytes)+" B"),metric("Key share retry",retry)),
+      element("p",result.explanation)
+    ];
+  }
+  function updateExchange() {
+    const {clientId,policyId} = state.negotiation;
+    const {value:result,error} = reading(()=>tls.negotiate(clientId,policyId));
+    $("tls-rule").textContent = result?.rule ?? "";
+    if (error) return issue("tls-result",error);
+    $("tls-result").replaceChildren(...exchangeSummary(result));
+  }
   function policySummary(p) {
     const notes=element("ul");
     notes.append(...list(p.notes));
@@ -167,6 +195,7 @@
     for (const [section, test] of [
       ...state.inventory.map((entry,i)=>["Migration · "+itemName(i),()=>api.assess(entry,state.cutoff)]),
       ["ML-KEM sizes",()=>api.sizeCheck(state.sizing)],
+      ["Hybrid TLS",()=>tls.negotiate(state.negotiation.clientId,state.negotiation.policyId)],
       ["Approval policy",()=>api.policyCheck(state.policy)]
     ]) {
       const result=reading(test);
@@ -204,13 +233,18 @@
     sizingBlock.append(element("p",c ?
       "Certificate · "+fmt(c.sizeBytes)+" B of "+fmt(c.budgetBytes)+" B · "+remaining(c.remainingBytes) :
       "No certificate size supplied."),element("p",sizing.scope));
+    const exchange=element("article");
+    const n=result.negotiation;
+    exchange.append(element("h3","TLS 1.3 group selection"),
+      element("p",n.client+" · "+n.policy),element("p",n.rule),...exchangeSummary(n),
+      element("p",n.byteScope),element("p",n.scope));
     const policyBlock=element("article");
     policyBlock.append(element("h3","Approval policy"),
       element("p",policy.required+" of "+policy.nodes+" approvals · "+policy.unavailable+" unavailable · "+
       policy.approvalSeconds+" s to quorum + "+policy.operationSeconds+" s for the operation · "+policy.deadlineSeconds+" s deadline"),
       ...policySummary(policy),element("p",policy.scope));
-    wrap.append(sizingBlock,policyBlock,element("h3","Planning rules"),method,
-      element("p","References · NIST FIPS 203, Table 3 · NIST FIPS 204 · NIST NCCoE migration FAQ","muted"));
+    wrap.append(sizingBlock,exchange,policyBlock,element("h3","Planning rules"),method,
+      element("p","References · NIST FIPS 203, Table 3 · NIST FIPS 204 · NIST NCCoE migration FAQ · RFC 9846 §4.3.8 · RFC 10024 §4.1","muted"));
     return result;
   }
 
@@ -280,6 +314,16 @@
     }
   }
 
+  for (const [control,key,choices] of [
+    ["tls-client","clientId",tls.clients],["tls-policy","policyId",tls.policies]
+  ]) {
+    const select = $(control);
+    select.replaceChildren(...choices.map(({label,id})=>new Option(label,id)));
+    select.onchange=()=>{
+      state.negotiation[key]=select.value;
+      updateExchange();
+    };
+  }
   $("save").onclick=()=>{
     const result=prepareReport();
     if (!result) return;
@@ -312,6 +356,9 @@
     }
     showItem(0);
     updateSizes();
+    $("tls-client").value=state.negotiation.clientId;
+    $("tls-policy").value=state.negotiation.policyId;
+    updateExchange();
     updatePolicy();
     switchTab(buttons[0]);
   }
@@ -342,5 +389,12 @@
   $("rules").append(...list(api.rules));
   $("policy-scope").textContent=api.policyScope;
   $("sizing-scope").textContent=api.sizingScope;
+  $("tls-scope").textContent=tls.scope;
+  $("tls-bytes").textContent=tls.byteScope;
   loadExamples();
+  function openLinkedExercise() {
+    if (window.location.hash==="#hybrid-negotiation") switchTab($("tls-tab"));
+  }
+  window.addEventListener("hashchange",openLinkedExercise);
+  openLinkedExercise();
 })();
