@@ -229,8 +229,10 @@ test("hosted and offline navigation stays distinct and pilot links are fixed", (
   const toolkit = text("index.html");
   assert.equal((toolkit.match(/data-readiness href="\.\/readiness.html"/g) || []).length, 2);
   assert.match(text("toolkit.js"), /if \(embedded && window.location.protocol !== "file:"\)/);
-  assert.ok(text("toolkit.js").includes("https://qorienta.com/assessment"));
+  const destinations = [...text("toolkit.js").matchAll(/link\.href\s*=\s*"([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(destinations, ["https://qorienta.com/assessment"]);
   assert.equal((toolkit.match(/https:\/\/qorienta.com\/partnerships\?project=toolkit#proposal" target="_top" rel="noreferrer"/g) || []).length, 2);
-  assert.ok(text("readiness.html").includes('href="https://qorienta.com/partnerships?project=readiness#proposal" target="_top" rel="noreferrer"'));
+  const anchors = [...text("readiness.html").matchAll(/<a\b[^>]*href="([^"]+)" target="_top" rel="noreferrer"/g)].map(match => match[1]);
+  assert.deepEqual(anchors, ["https://qorienta.com/partnerships?project=readiness#proposal", "./index.html"]);
   assert.doesNotMatch(text("readiness.js") + text("toolkit.js"), /partnerships\?|#proposal/);
 });
