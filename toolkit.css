@@ -31,6 +31,9 @@ button:disabled{cursor:default;opacity:.55}
 .embedded .hero{display:none}
 .privacy,.heading,.editorheading,.listheading,.item-label,.recommendation,.actions{display:flex;align-items:center;justify-content:space-between;gap:1rem}
 .privacy{padding:1rem 0;font-size:.98rem;color:#314f70;gap:.68rem}
+#reset-choice{padding:1rem;background:var(--wash);border:1px solid var(--line);border-radius:6px;margin-bottom:1rem}
+#reset-choice .actions{margin-top:.8rem}
+#reset-choice button{flex:0 1 auto}
 .privacy svg{flex:none;color:#087765}
 .privacy .link{margin-left:auto;flex:none}
 .tabs{

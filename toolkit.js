@@ -305,9 +305,26 @@
     switchTab(buttons[0]);
   }
 
-  $("reset").onclick=()=>{
-    if (!window.confirm("Replace all current items and settings with the examples?")) return;
+  const resetChoice=$("reset-choice");
+  function toggleReset(open,returnFocus=true) {
+    resetChoice.hidden=!open;
+    $("reset").setAttribute("aria-expanded",String(open));
+    if (open) $("keep").focus();
+    else if (returnFocus) $("reset").focus();
+  }
+  $("reset").onclick=()=>toggleReset(resetChoice.hidden);
+  $("keep").onclick=()=>toggleReset(false);
+  resetChoice.onkeydown=event=>{
+    if(event.key==="Escape"){event.preventDefault();toggleReset(false);}
+  };
+  document.addEventListener("focusin",event=>{
+    if (!resetChoice.hidden && event.target!==$("reset") && !resetChoice.contains(event.target)) toggleReset(false,false);
+  });
+  $("restore").onclick=()=>{
+    if (resetChoice.hidden) return;
+    toggleReset(false,false);
     loadExamples();
+    buttons[0].focus();
     $("announce").textContent="Example settings restored.";
   };
   $("scope").textContent=api.scope;

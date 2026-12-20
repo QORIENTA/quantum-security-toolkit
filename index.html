@@ -24,7 +24,14 @@
     <div class="privacy screen">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg>
       <span><strong>Local session.</strong> Use invented values only. No scans or uploads. Refreshing clears changes.</span>
-      <button id="reset" class="link">Reset examples</button>
+      <button id="reset" class="link" type="button" aria-controls="reset-choice" aria-expanded="false">Reset examples</button>
+    </div>
+    <div id="reset-choice" class="screen" role="group" aria-labelledby="reset-question" hidden>
+      <strong id="reset-question">Replace all items and settings with the original examples?</strong>
+      <div class="actions">
+        <button type="button" class="outline" id="keep">Keep changes</button>
+        <button type="button" class="solid" id="restore">Restore examples</button>
+      </div>
     </div>
     <div class="tabs screen" role="tablist" aria-label="Toolkit sections">
       <button id="inventory-tab" role="tab" aria-selected="true" aria-controls="inventory">Migration</button>
